@@ -1,0 +1,20 @@
+# SQLite databases (keep personal dates private)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+venv/
+.venv/
+
+# Local runtime data & builds
+data/
+build/
+dist/
+*.spec
+*.log
