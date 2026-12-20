@@ -1742,25 +1742,44 @@ class BirthdayCalendarApp:
                 text=f"Closest: {soon_rec['name']} ({soon_info.countdown_label})"
             )
 
-        milestone_ages = {18, 21}
-        aged_events = [(info, r) for info, r in upcoming if info.turning_age is not None]
-        round_milestones = [
-            (info, r)
-            for info, r in aged_events
-            if info.turning_age in milestone_ages or (info.turning_age is not None and info.turning_age > 0 and info.turning_age % 5 == 0)
-        ]
-        chosen = round_milestones[0] if round_milestones else (aged_events[0] if aged_events else None)
-        if chosen is None:
-            self.spotlight_milestone_title.configure(text=str(next_record["name"]))
+        milestone = self._find_next_milestone(upcoming)
+        if milestone is None:
+            self.spotlight_milestone_title.configure(text="No milestone upcoming")
             self.spotlight_milestone_sub.configure(
-                text=f"{next_info.countdown_label} · {next_info.next_occurrence.strftime('%d/%m/%Y')}"
+                text="Tracks 18, 21 & 5-year birthdays/anniversaries."
             )
         else:
-            m_info, m_rec = chosen
-            self.spotlight_milestone_title.configure(text=f"{m_rec['name']} turns {m_info.turning_age}")
-            self.spotlight_milestone_sub.configure(
-                text=f"{m_info.countdown_label} · {m_info.next_occurrence.strftime('%d/%m/%Y')}"
-            )
+            m_title, m_sub = milestone
+            self.spotlight_milestone_title.configure(text=m_title)
+            self.spotlight_milestone_sub.configure(text=m_sub)
+
+    @staticmethod
+    def _ordinal(number: int) -> str:
+        if 10 <= number % 100 <= 20:
+            suffix = "th"
+        else:
+            suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+        return f"{number}{suffix}"
+
+    def _find_next_milestone(
+        self, upcoming: list[tuple[EventDateInfo, dict[str, object]]]
+    ) -> tuple[str, str] | None:
+        birthday_milestones = {18, 21}
+        for info, record in upcoming:
+            age = info.turning_age
+            if age is None or age <= 0:
+                continue
+
+            category_key = str(record["category"]).strip().lower()
+            sub = f"{info.countdown_label} · {info.next_occurrence.strftime('%d/%m/%Y')}"
+
+            if category_key == "birthday" and (age in birthday_milestones or age % 5 == 0):
+                return f"{record['name']} turns {age}", sub
+
+            if category_key == "anniversary" and (age == 1 or age % 5 == 0):
+                return f"{record['name']} ({self._ordinal(age)} anniversary)", sub
+
+        return None
 
     def _on_select_row(self, _event=None) -> None:
         selection = self.events_table.selection()
